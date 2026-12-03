@@ -1,0 +1,207 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Provinsi Indonesia</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+        }
+
+        header {
+            background: #075985;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        header h1 {
+            margin: 0 0 10px;
+        }
+
+        .container {
+            display: flex;
+            gap: 15px;
+            padding: 18px;
+        }
+
+        .sidebar {
+            width: 330px;
+            background: white;
+            padding: 18px;
+            border-radius: 10px;
+        }
+
+        #search {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        #daftar-provinsi {
+            max-height: 550px;
+            overflow-y: auto;
+        }
+
+        .provinsi {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+
+        .provinsi:hover {
+            background: #e0f2fe;
+        }
+
+        #map {
+            flex: 1;
+            height: 650px;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            #map {
+                height: 500px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Peta Provinsi Indonesia</h1>
+    <p>Visualisasi Data Spasial Menggunakan Leaflet.js</p>
+</header>
+
+<div class="container">
+
+    <div class="sidebar">
+        <h2>Daftar Provinsi</h2>
+
+        <input
+            type="text"
+            id="search"
+            placeholder="Cari provinsi..."
+        >
+
+        <div id="daftar-provinsi">
+            Memuat data provinsi...
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    var map = L.map('map').setView([-2.5, 118], 5);
+
+    L.tileLayer(
+        'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        {
+            attribution: '&copy; OpenStreetMap contributors'
+        }
+    ).addTo(map);
+
+    var markerLayer = L.layerGroup().addTo(map);
+    var semuaProvinsi = [];
+
+    fetch("{% static 'json/provinces.json' %}")
+        .then(function(response) {
+            if (!response.ok) {
+                throw new Error('File JSON tidak ditemukan: ' + response.status);
+            }
+
+            return response.json();
+        })
+        .then(function(data) {
+            semuaProvinsi = data;
+
+            tampilkanProvinsi(semuaProvinsi);
+        })
+        .catch(function(error) {
+            console.error(error);
+
+            document.getElementById('daftar-provinsi').innerHTML =
+                'Gagal memuat data provinsi. Periksa file JSON.';
+        });
+
+    function tampilkanProvinsi(data) {
+        var daftar = document.getElementById('daftar-provinsi');
+
+        daftar.innerHTML = '';
+        markerLayer.clearLayers();
+
+        data.forEach(function(provinsi) {
+            var nama = provinsi.name;
+            var latitude = Number(provinsi.latitude);
+            var longitude = Number(provinsi.longitude);
+
+            if (!Number.isFinite(latitude) ||
+                !Number.isFinite(longitude)) {
+                return;
+            }
+
+            var marker = L.marker([latitude, longitude])
+                .bindPopup(
+                    '<b>' + nama + '</b><br>' +
+                    'Latitude: ' + latitude + '<br>' +
+                    'Longitude: ' + longitude
+                );
+
+            marker.addTo(markerLayer);
+
+            var item = document.createElement('div');
+            item.className = 'provinsi';
+            item.textContent = nama;
+
+            item.onclick = function() {
+                map.setView([latitude, longitude], 8);
+                marker.openPopup();
+            };
+
+            daftar.appendChild(item);
+        });
+    }
+
+    document.getElementById('search').addEventListener(
+        'input',
+        function() {
+            var kataKunci = this.value.toLowerCase();
+
+            var hasil = semuaProvinsi.filter(function(provinsi) {
+                return provinsi.name.toLowerCase().includes(kataKunci);
+            });
+
+            tampilkanProvinsi(hasil);
+        }
+    );
+</script>
+
+</body>
+</html>

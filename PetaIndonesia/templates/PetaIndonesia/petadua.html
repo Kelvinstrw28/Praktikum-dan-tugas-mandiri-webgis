@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebGIS Peta Jabodetabek</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f9ff;
+        }
+
+        .header {
+            background-color: #2563eb;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .header h2 {
+            margin: 0;
+            color: white;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+        }
+
+        #map {
+            height: 500px;
+            flex: 1;
+            border: 2px solid #93c5fd;
+            border-radius: 8px;
+        }
+
+        .panel {
+            width: 220px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: white;
+        }
+
+        .panel label {
+            display: block;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h2>Peta Jabodetabek</h2>
+    </div>
+
+    <div class="container">
+        <div id="map"></div>
+
+        <div class="panel">
+            <h3>Pilih Kota</h3>
+            <div id="pilihan-kota"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+    <script>
+        var map = L.map('map').setView([-6.3, 106.8], 10);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        var kota = [
+            {nama: 'Jakarta', lat: -6.2088, lng: 106.8456},
+            {nama: 'Bogor', lat: -6.5971, lng: 106.8060},
+            {nama: 'Depok', lat: -6.4025, lng: 106.7942},
+            {nama: 'Tangerang', lat: -6.1783, lng: 106.6319},
+            {nama: 'Bekasi', lat: -6.2383, lng: 106.9756}
+        ];
+
+        kota.forEach(function(item) {
+            var marker = L.marker([item.lat, item.lng]).addTo(map);
+
+            marker.bindPopup('<b>Kota ' + item.nama + '</b>');
+
+            marker.bindTooltip(item.nama, {
+                permanent: true,
+                direction: 'top'
+            });
+
+            var label = document.createElement('label');
+
+            var radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = 'kota';
+            radio.value = item.nama;
+
+            radio.onchange = function() {
+                map.setView([item.lat, item.lng], 13);
+                marker.openPopup();
+            };
+
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(' ' + item.nama));
+
+            document.getElementById('pilihan-kota').appendChild(label);
+        });
+    </script>
+
+</body>
+</html>
